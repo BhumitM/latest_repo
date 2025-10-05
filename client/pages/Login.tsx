@@ -17,8 +17,8 @@ export default function Login() {
     if (!u || !db) return;
     const snap = await getDoc(doc(db, "user_roles", u.uid));
     if (!snap.exists()) {
+      setError("Authorization failed. Your account is not provisioned.");
       await logout();
-      navigate("/access-denied");
       return;
     }
     const role = (snap.data() as any).role as string | undefined;
@@ -36,8 +36,8 @@ export default function Login() {
         navigate("/dashboard/ea");
         return;
       default:
+        setError("Authorization failed. Your account is not provisioned.");
         await logout();
-        navigate("/access-denied");
         return;
     }
   };
@@ -65,12 +65,12 @@ export default function Login() {
     <AppLayout>
       <section className="bg-gradient-to-b from-white to-slate-50">
         <div className="container py-12 grid md:grid-cols-2 gap-10 items-start">
-          {/* Panel A: Exclusive Administrator Login (Google) - visible only if unauthenticated */}
-          <div className="order-1">
+          {/* Panel B: National Administrator Access (Google) - visible only if unauthenticated */}
+          <div className="order-2">
             {!user && (
               <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
                 <div className="mb-1 text-xs font-semibold text-slate-600">Ministry Oversight: National Administrator Access Only.</div>
-                <h2 className="font-bold mb-4">Exclusive Administrator Login (Google)</h2>
+                <h2 className="font-bold mb-4">Ministry Oversight: National Administrator</h2>
                 <button
                   type="button"
                   disabled={!isFirebaseEnabled}
@@ -97,17 +97,17 @@ export default function Login() {
                   Sign in with Google
                 </button>
                 {error && (
-                  <p className="mt-2 text-red-600 text-sm" role="alert">{error}</p>
+                  <p id="auth-error-message" className="mt-2 text-red-600 text-sm" role="alert">{error}</p>
                 )}
               </div>
             )}
           </div>
 
-          {/* Panel B: Operational User Login (Provided Credentials) - visible if unauthenticated */}
-          <div className="order-2">
+          {/* Panel A: Operational User Login (Ministry Credentials Only) - visible if unauthenticated */}
+          <div className="order-1">
             {!user && (
               <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
-                <h2 className="font-bold mb-4">State, IA, and EA Login (Provided Credentials)</h2>
+                <h2 className="font-bold mb-4">State, IA, and EA Login (Ministry Credentials Only)</h2>
                 <form onSubmit={onSubmit} className="space-y-4">
                   <div>
                     <label className="block text-sm font-semibold mb-1">Official Email Address</label>
@@ -132,7 +132,7 @@ export default function Login() {
                     />
                   </div>
                   {error && (
-                    <p className="text-red-600 text-sm" role="alert">{error}</p>
+                    <p id="auth-error-message" className="text-red-600 text-sm" role="alert">{error}</p>
                   )}
                   <button
                     type="submit"
