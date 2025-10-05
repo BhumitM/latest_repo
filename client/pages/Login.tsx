@@ -7,7 +7,8 @@ import { doc, getDoc } from "firebase/firestore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } = useAuth();
+  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } =
+    useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -69,25 +70,40 @@ export default function Login() {
           <div className="order-2">
             {!user && (
               <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
-                <div className="mb-1 text-xs font-semibold text-slate-600">Ministry Oversight: National Administrator Access Only.</div>
-                <h2 className="font-bold mb-4">Ministry Oversight: National Administrator</h2>
+                <div className="mb-1 text-xs font-semibold text-slate-600">
+                  Ministry Oversight: National Administrator Access Only.
+                </div>
+                <h2 className="font-bold mb-4">
+                  Ministry Oversight: National Administrator
+                </h2>
                 <button
                   type="button"
                   onClick={async () => {
                     setError("");
                     try {
                       await signInWithGoogle();
-                      const ADMIN = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.toLowerCase();
+                      const ADMIN = (
+                        import.meta.env.VITE_ADMIN_EMAIL as string | undefined
+                      )?.toLowerCase();
                       const u = auth?.currentUser;
-                      const isGoogle = !!u?.providerData?.some((p) => p?.providerId === 'google.com');
-                      if (isGoogle && ADMIN && u?.email?.toLowerCase() !== ADMIN) {
-                        setError("Access Denied: This Google account is not authorized for National oversight.");
+                      const isGoogle = !!u?.providerData?.some(
+                        (p) => p?.providerId === "google.com",
+                      );
+                      if (
+                        isGoogle &&
+                        ADMIN &&
+                        u?.email?.toLowerCase() !== ADMIN
+                      ) {
+                        setError(
+                          "Access Denied: This Google account is not authorized for National oversight.",
+                        );
                         await logout();
                         return;
                       }
                       await routeByRole();
                     } catch (e) {
-                      const msg = (e as Error).message || "Failed to sign in with Google";
+                      const msg =
+                        (e as Error).message || "Failed to sign in with Google";
                       setError(msg);
                     }
                   }}
@@ -96,7 +112,13 @@ export default function Login() {
                   Sign in with Google
                 </button>
                 {error && (
-                  <p id="auth-error-message" className="mt-2 text-red-600 text-sm" role="alert">{error}</p>
+                  <p
+                    id="auth-error-message"
+                    className="mt-2 text-red-600 text-sm"
+                    role="alert"
+                  >
+                    {error}
+                  </p>
                 )}
               </div>
             )}
@@ -106,10 +128,14 @@ export default function Login() {
           <div className="order-1">
             {!user && (
               <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
-                <h2 className="font-bold mb-4">State, IA, and EA Login (Ministry Credentials Only)</h2>
+                <h2 className="font-bold mb-4">
+                  State, IA, and EA Login (Ministry Credentials Only)
+                </h2>
                 <form onSubmit={onSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold mb-1">Official Email Address</label>
+                    <label className="block text-sm font-semibold mb-1">
+                      Official Email Address
+                    </label>
                     <input
                       type="email"
                       value={email}
@@ -120,7 +146,9 @@ export default function Login() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-1">Password</label>
+                    <label className="block text-sm font-semibold mb-1">
+                      Password
+                    </label>
                     <input
                       type="password"
                       value={password}
@@ -131,7 +159,13 @@ export default function Login() {
                     />
                   </div>
                   {error && (
-                    <p id="auth-error-message" className="text-red-600 text-sm" role="alert">{error}</p>
+                    <p
+                      id="auth-error-message"
+                      className="text-red-600 text-sm"
+                      role="alert"
+                    >
+                      {error}
+                    </p>
                   )}
                   <button
                     type="submit"
@@ -140,7 +174,8 @@ export default function Login() {
                     Sign In
                   </button>
                   <p className="text-xs text-muted-foreground">
-                    No self-registration. Accounts are provisioned by administrators.
+                    No self-registration. Accounts are provisioned by
+                    administrators.
                   </p>
                 </form>
               </div>
@@ -148,8 +183,15 @@ export default function Login() {
 
             {user && (
               <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
-                <div className="text-sm">Signed in as <span className="font-semibold">{user.email || user.displayName}</span></div>
-                <div className="mt-3 text-sm text-slate-600">Redirecting based on role claims...</div>
+                <div className="text-sm">
+                  Signed in as{" "}
+                  <span className="font-semibold">
+                    {user.email || user.displayName}
+                  </span>
+                </div>
+                <div className="mt-3 text-sm text-slate-600">
+                  Redirecting based on role claims...
+                </div>
               </div>
             )}
           </div>
