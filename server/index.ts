@@ -19,5 +19,16 @@ export function createServer() {
 
   app.get("/api/demo", handleDemo);
 
+  // Role endpoint (server-side role lookup using Firebase Admin)
+  // POST /api/role expects Authorization: Bearer <idToken>
+  try {
+    // lazy import to avoid loading admin SDK when not configured
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { handleRole } = require("./routes/auth");
+    app.post("/api/role", handleRole);
+  } catch (err) {
+    console.warn("Could not register /api/role route", err);
+  }
+
   return app;
 }

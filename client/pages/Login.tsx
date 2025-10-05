@@ -3,11 +3,11 @@ import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { db, auth } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, getDocFromCache } from "firebase/firestore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } =
+  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout, setRole } =
     useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,31 +15,72 @@ export default function Login() {
 
   const routeByRole = async () => {
     const u = auth?.currentUser;
-    if (!u || !db) return;
-    const snap = await getDoc(doc(db, "user_roles", u.uid));
-    if (!snap.exists()) {
-      setError("Authorization failed. Your account is not provisioned.");
-      await logout();
-      return;
-    }
-    const role = (snap.data() as any).role as string | undefined;
-    switch (role) {
-      case "national_admin":
-        navigate("/dashboard/national");
-        return;
-      case "state_admin":
-        navigate("/dashboard/state");
-        return;
-      case "ia_manager":
-        navigate("/dashboard/ia");
-        return;
-      case "ea_field":
-        navigate("/dashboard/ea");
-        return;
-      default:
+    if (!u) return;
+    try {
+      const idToken = await u.getIdToken(true);
+      const res = await fetch("/api/role", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Failed to retrieve role from server");
+      }
+      const data = await res.json();
+      const role = data.role as string | undefined;
+
+      const mapRole = (r?: string) => {
+        switch (r) {
+          case "national_admin":
+            return "mosje";
+          case "state_admin":
+            return "state";
+          case "ia_manager":
+            return "ia";
+          case "ea_field":
+            return "ea";
+          default:
+            return null;
+        }
+      };
+
+      const appRole = mapRole(role);
+      if (!appRole) {
         setError("Authorization failed. Your account is not provisioned.");
         await logout();
         return;
+      }
+
+      // persist role and navigate
+      try {
+        setRole(appRole as any);
+      } catch (e) {
+        console.warn("setRole failed", e);
+      }
+
+      switch (role) {
+        case "national_admin":
+          navigate("/dashboard/national");
+          return;
+        case "state_admin":
+          navigate("/dashboard/state");
+          return;
+        case "ia_manager":
+          navigate("/dashboard/ia");
+          return;
+        case "ea_field":
+          navigate("/dashboard/ea");
+          return;
+      }
+    } catch (err: any) {
+      console.error("routeByRole server error", err);
+      setError(
+        "Authorization failed. Could not verify role. Please ensure you're online and try again.",
+      );
+      await logout();
     }
   };
 
@@ -56,9 +97,15 @@ export default function Login() {
   };
 
   useEffect(() => {
-    if (user) {
-      routeByRole();
-    }
+    if (!user) return;
+    (async () => {
+      try {
+        await routeByRole();
+      } catch (e) {
+        console.error("routeByRole error", e);
+        setError("Authorization failed. Could not verify role.");
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -197,9 +244,8 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="sr-only">
-          {/* trigger redirect when user arrives */}
-          {user && routeByRole()}
+        <div className="sr-only" aria-hidden>
+          {/* redirect handled in useEffect */}
         </div>
 
         <div className="container mt-4">

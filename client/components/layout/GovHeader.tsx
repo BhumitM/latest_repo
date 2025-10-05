@@ -1,6 +1,7 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import NavControl from "@/components/ui/NavControl";
+import { useAuth } from "@/hooks/useAuth";
 
 function Emblem() {
   return (
@@ -42,6 +43,27 @@ const NavLink = ({ to, children }: { to: string; children: React.ReactNode }) =>
   );
 };
 
+function AuthLogout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  return (
+    <button
+      onClick={async () => {
+        try {
+          await logout();
+          navigate('/login');
+        } catch (e) {
+          console.error('logout failed', e);
+        }
+      }}
+      className="ml-2 inline-flex items-center rounded-md bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-semibold"
+    >
+      Logout
+    </button>
+  );
+}
+
 export default function GovHeader() {
   return (
     <header className="w-full border-b bg-[hsl(var(--primary))] text-white">
@@ -61,13 +83,19 @@ export default function GovHeader() {
           {/* Global back control */}
           <NavControl />
           <NavLink to="/">Home</NavLink>
-          <NavLink to="/login">Login</NavLink>
+          {/* show Login only when not signed in */}
+          {(() => {
+            const { user } = useAuth();
+            return !user ? <NavLink to="/login">Login</NavLink> : null;
+          })()}
           <a
             href="/dashboard/state"
             className="ml-2 hidden sm:inline-flex items-center rounded-md bg-[hsl(var(--accent))] px-3 py-2 text-sm font-bold text-black shadow hover:brightness-95"
           >
             Review State Annual Action Plans (AAPs)
           </a>
+          {/* Logout button when signed in */}
+          <AuthLogout />
         </nav>
       </div>
     </header>
