@@ -73,7 +73,6 @@ export default function Login() {
                 <h2 className="font-bold mb-4">Ministry Oversight: National Administrator</h2>
                 <button
                   type="button"
-                  disabled={!isFirebaseEnabled}
                   onClick={async () => {
                     setError("");
                     try {
@@ -92,7 +91,7 @@ export default function Login() {
                       setError(msg);
                     }
                   }}
-                  className="w-full rounded-md border bg-white text-slate-900 font-semibold py-2 hover:bg-slate-50 disabled:opacity-60"
+                  className="w-full rounded-md border bg-white text-slate-900 font-semibold py-2 hover:bg-slate-50"
                 >
                   Sign in with Google
                 </button>
@@ -136,8 +135,7 @@ export default function Login() {
                   )}
                   <button
                     type="submit"
-                    disabled={!isFirebaseEnabled}
-                    className="w-full rounded-md bg-[hsl(var(--primary))] text-white font-semibold py-2 hover:brightness-110 disabled:opacity-60"
+                    className="w-full rounded-md bg-[hsl(var(--primary))] text-white font-semibold py-2 hover:brightness-110"
                   >
                     Sign In
                   </button>
