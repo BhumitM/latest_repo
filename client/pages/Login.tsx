@@ -16,12 +16,32 @@ export default function Login() {
   const routeByRole = async () => {
     const u = auth?.currentUser;
     if (!u || !db) return;
-    const snap = await getDoc(doc(db, "user_roles", u.uid));
-    if (!snap.exists()) {
+
+    // First attempt: normal online read
+    let snap: any = null;
+    try {
+      snap = await getDoc(doc(db, "user_roles", u.uid));
+    } catch (e: any) {
+      console.warn("getDoc failed, attempting cache fallback", e);
+      // If client is offline, try cache read to allow role-based redirect when offline
+      try {
+        snap = await getDocFromCache(doc(db, "user_roles", u.uid));
+      } catch (e2: any) {
+        console.error("getDocFromCache failed", e2);
+        setError(
+          "Authorization failed. Could not verify role (offline or network error). Please open the app in a full browser tab or check your network.",
+        );
+        await logout();
+        return;
+      }
+    }
+
+    if (!snap || !snap.exists()) {
       setError("Authorization failed. Your account is not provisioned.");
       await logout();
       return;
     }
+
     const role = (snap.data() as any).role as string | undefined;
     switch (role) {
       case "national_admin":
