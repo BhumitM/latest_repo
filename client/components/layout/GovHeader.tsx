@@ -43,6 +43,27 @@ const NavLink = ({ to, children }: { to: string; children: React.ReactNode }) =>
   );
 };
 
+function AuthLogout() {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  return (
+    <button
+      onClick={async () => {
+        try {
+          await logout();
+          navigate('/login');
+        } catch (e) {
+          console.error('logout failed', e);
+        }
+      }}
+      className="ml-2 inline-flex items-center rounded-md bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-semibold"
+    >
+      Logout
+    </button>
+  );
+}
+
 export default function GovHeader() {
   return (
     <header className="w-full border-b bg-[hsl(var(--primary))] text-white">
