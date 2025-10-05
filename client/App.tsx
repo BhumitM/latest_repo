@@ -16,6 +16,7 @@ import IADashboard from "./pages/dashboard/IA";
 import EADashboard from "./pages/dashboard/EA";
 import ProjectExecution from "./pages/project/Execution";
 import { AuthProvider } from "@/hooks/useAuth";
+import AccessDenied from "./pages/AccessDenied";
 
 const queryClient = new QueryClient();
 
@@ -35,6 +36,7 @@ const App = () => (
             <Route path="/dashboard/ia" element={<IADashboard />} />
             <Route path="/dashboard/ea" element={<EADashboard />} />
             <Route path="/project/:id" element={<ProjectExecution />} />
+            <Route path="/access-denied" element={<AccessDenied />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

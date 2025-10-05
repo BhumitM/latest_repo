@@ -1,111 +1,211 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import { useAuth, UserRole } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
+import { db, auth } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { setRole } = useAuth();
-  const [userId, setUserId] = useState("");
+  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } =
+    useAuth();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRoleLocal] = useState<UserRole>(null);
   const [error, setError] = useState("");
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (!role) {
-      setError("Please select a user role to continue.");
+  const routeByRole = async () => {
+    const u = auth?.currentUser;
+    if (!u || !db) return;
+    const snap = await getDoc(doc(db, "user_roles", u.uid));
+    if (!snap.exists()) {
+      setError("Authorization failed. Your account is not provisioned.");
+      await logout();
       return;
     }
-    // Simulated auth success
-    setRole(role);
-    const routes: Record<Exclude<UserRole, null>, string> = {
-      mosje: "/dashboard/national",
-      state: "/dashboard/state",
-      district: "/dashboard/district",
-      ia: "/dashboard/ia",
-      ea: "/dashboard/ea",
-    };
-    navigate(routes[role]);
+    const role = (snap.data() as any).role as string | undefined;
+    switch (role) {
+      case "national_admin":
+        navigate("/dashboard/national");
+        return;
+      case "state_admin":
+        navigate("/dashboard/state");
+        return;
+      case "ia_manager":
+        navigate("/dashboard/ia");
+        return;
+      case "ea_field":
+        navigate("/dashboard/ea");
+        return;
+      default:
+        setError("Authorization failed. Your account is not provisioned.");
+        await logout();
+        return;
+    }
   };
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    try {
+      await signInWithEmail(email, password);
+      await routeByRole();
+    } catch (e) {
+      const msg = (e as Error).message || "Failed to sign in";
+      setError(msg);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      routeByRole();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   return (
     <AppLayout>
       <section className="bg-gradient-to-b from-white to-slate-50">
-        <div className="container py-12 grid md:grid-cols-2 gap-10 items-center">
-          <div className="order-2 md:order-1">
-            <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-10 w-10 rounded-full bg-[hsl(var(--primary))]"></div>
-                <div className="font-bold">Login with Role-based Access</div>
-              </div>
-              <form onSubmit={onSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-1">User ID</label>
-                  <input
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    className="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[hsl(var(--accent))]"
-                    placeholder="Enter User ID"
-                    required
-                  />
+        <div className="container py-12 grid md:grid-cols-2 gap-10 items-start">
+          {/* Panel B: National Administrator Access (Google) - visible only if unauthenticated */}
+          <div className="order-2">
+            {!user && (
+              <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
+                <div className="mb-1 text-xs font-semibold text-slate-600">
+                  Ministry Oversight: National Administrator Access Only.
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">Password</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[hsl(var(--accent))]"
-                    placeholder="Enter Password"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">Select User Role</label>
-                  <select
-                    value={role ?? ""}
-                    onChange={(e) => setRoleLocal((e.target.value || null) as UserRole)}
-                    className="w-full rounded-md border px-3 py-2 bg-white"
-                  >
-                    <option value="">Choose Role</option>
-                    <option value="mosje">MoSJE (Ministry Oversight)</option>
-                    <option value="state">State/UT Nodal Officer</option>
-                    <option value="district">District/DL-PACC Nodal Officer</option>
-                    <option value="ia">Implementing Agency (IA)</option>
-                    <option value="ea">Executing Agency (EA)</option>
-                  </select>
-                </div>
-                {error && (
-                  <p className="text-red-600 text-sm" role="alert">{error}</p>
-                )}
+                <h2 className="font-bold mb-4">
+                  Ministry Oversight: National Administrator
+                </h2>
                 <button
-                  type="submit"
-                  className="w-full rounded-md bg-[hsl(var(--accent))] text-black font-semibold py-2 hover:brightness-95"
+                  type="button"
+                  onClick={async () => {
+                    setError("");
+                    try {
+                      await signInWithGoogle();
+                      const ADMIN = (
+                        import.meta.env.VITE_ADMIN_EMAIL as string | undefined
+                      )?.toLowerCase();
+                      const u = auth?.currentUser;
+                      const isGoogle = !!u?.providerData?.some(
+                        (p) => p?.providerId === "google.com",
+                      );
+                      if (
+                        isGoogle &&
+                        ADMIN &&
+                        u?.email?.toLowerCase() !== ADMIN
+                      ) {
+                        setError(
+                          "Access Denied: This Google account is not authorized for National oversight.",
+                        );
+                        await logout();
+                        return;
+                      }
+                      await routeByRole();
+                    } catch (e) {
+                      const msg =
+                        (e as Error).message || "Failed to sign in with Google";
+                      setError(msg);
+                    }
+                  }}
+                  className="w-full rounded-md border bg-white text-slate-900 font-semibold py-2 hover:bg-slate-50"
                 >
-                  Continue
+                  Sign in with Google
                 </button>
-                <p className="text-xs text-muted-foreground">
-                  For demo purposes, authentication is simulated. Routing strictly follows the selected role.
-                </p>
-              </form>
-            </div>
+                {error && (
+                  <p
+                    id="auth-error-message"
+                    className="mt-2 text-red-600 text-sm"
+                    role="alert"
+                  >
+                    {error}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-          <div className="order-1 md:order-2">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-[hsl(var(--primary))] leading-tight">
-              PM-AJAY Central Monitoring System (IDPMS)
-            </h1>
-            <p className="mt-4 text-slate-700 max-w-prose">
-              Secure role-based access controls (RBAC) ensure oversight and tailored access for Ministry, State/UT, Implementing and Executing Agencies.
-            </p>
-            <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(var(--accent))]"></span> MoSJE → National Governance Dashboard</li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(var(--accent))]"></span> State/UT Officer → State Performance Dashboard</li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(var(--accent))]"></span> IA → IA Project Management Dashboard</li>
-              <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[hsl(var(--accent))]"></span> EA → EA Work Order & Submission Panel</li>
-            </ul>
+
+          {/* Panel A: Operational User Login (Ministry Credentials Only) - visible if unauthenticated */}
+          <div className="order-1">
+            {!user && (
+              <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
+                <h2 className="font-bold mb-4">
+                  State, IA, and EA Login (Ministry Credentials Only)
+                </h2>
+                <form onSubmit={onSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">
+                      Official Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+                      placeholder="name@agency.gov.in"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]"
+                      placeholder="Enter password"
+                      required
+                    />
+                  </div>
+                  {error && (
+                    <p
+                      id="auth-error-message"
+                      className="text-red-600 text-sm"
+                      role="alert"
+                    >
+                      {error}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full rounded-md bg-[hsl(var(--primary))] text-white font-semibold py-2 hover:brightness-110"
+                  >
+                    Sign In
+                  </button>
+                  <p className="text-xs text-muted-foreground">
+                    No self-registration. Accounts are provisioned by
+                    administrators.
+                  </p>
+                </form>
+              </div>
+            )}
+
+            {user && (
+              <div className="max-w-lg mx-auto bg-white shadow-xl border rounded-xl p-6 md:p-8">
+                <div className="text-sm">
+                  Signed in as{" "}
+                  <span className="font-semibold">
+                    {user.email || user.displayName}
+                  </span>
+                </div>
+                <div className="mt-3 text-sm text-slate-600">
+                  Redirecting based on role claims...
+                </div>
+              </div>
+            )}
           </div>
+        </div>
+
+        <div className="sr-only">
+          {/* trigger redirect when user arrives */}
+          {user && routeByRole()}
+        </div>
+
+        <div className="container mt-4">
+          <h1 className="text-xl md:text-2xl font-extrabold text-[hsl(var(--primary))] leading-tight">
+            PM-AJAY Central Monitoring System - Secure Access
+          </h1>
         </div>
       </section>
     </AppLayout>
