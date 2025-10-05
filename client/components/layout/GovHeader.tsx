@@ -69,6 +69,8 @@ export default function GovHeader() {
           >
             Review State Annual Action Plans (AAPs)
           </a>
+          {/* Logout button when signed in */}
+          <AuthLogout />
         </nav>
       </div>
     </header>
