@@ -1,6 +1,10 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from "firebase/firestore";
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -34,7 +38,21 @@ if (isFirebaseEnabled) {
     : initializeApp(config as Required<typeof config>);
   auth = getAuth(app);
   googleProvider = new GoogleAuthProvider();
-  db = getFirestore(app);
+  try {
+    // Use initializeFirestore with fallbacks to avoid ReadableStream / IFrame
+    // streaming issues in some environments (iframe, proxy, or cloud workers)
+    // experimentalForceLongPolling and useFetchStreams are known workarounds.
+    // If initializeFirestore is not desired, fall back to getFirestore.
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    db = initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+      useFetchStreams: false,
+    }) as Firestore;
+  } catch (err) {
+    console.warn("initializeFirestore failed, falling back to getFirestore", err);
+    db = getFirestore(app);
+  }
 }
 
 export { app, auth, googleProvider, db };
