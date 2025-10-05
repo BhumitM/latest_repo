@@ -5,7 +5,7 @@ import { useAuth, UserRole } from "@/hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { setRole } = useAuth();
+  const { setRole, signInWithGoogle, user, isFirebaseEnabled } = useAuth();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRoleLocal] = useState<UserRole>(null);
@@ -41,6 +41,36 @@ export default function Login() {
                 <div className="font-bold">Login with Role-based Access</div>
               </div>
               <form onSubmit={onSubmit} className="space-y-4">
+                {isFirebaseEnabled && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setError("");
+                        try {
+                          await signInWithGoogle();
+                        } catch (e) {
+                          const msg = (e as Error).message || "Failed to sign in with Google";
+                          setError(msg);
+                        }
+                      }}
+                      className="w-full mb-2 rounded-md border bg-white text-slate-900 font-semibold py-2 hover:bg-slate-50"
+                    >
+                      Continue with Google
+                    </button>
+                    {user && (
+                      <div className="text-xs text-slate-600">Signed in as <span className="font-semibold">{user.displayName || user.email}</span></div>
+                    )}
+                    <div className="relative my-4">
+                      <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                        <div className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs">
+                        <span className="bg-white px-2 text-slate-500">or continue with role-based access</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-semibold mb-1">User ID</label>
                   <input
@@ -87,7 +117,7 @@ export default function Login() {
                   Continue
                 </button>
                 <p className="text-xs text-muted-foreground">
-                  For demo purposes, authentication is simulated. Routing strictly follows the selected role.
+                  Role controls route access. If Firebase is configured, Google Sign-In is also supported.
                 </p>
               </form>
             </div>
