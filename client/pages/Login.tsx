@@ -7,7 +7,7 @@ import { doc, getDoc, getDocFromCache } from "firebase/firestore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } =
+  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout, setRole } =
     useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
