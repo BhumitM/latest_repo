@@ -31,6 +31,36 @@ export default function Login() {
       }
       const data = await res.json();
       const role = data.role as string | undefined;
+
+      const mapRole = (r?: string) => {
+        switch (r) {
+          case "national_admin":
+            return "mosje";
+          case "state_admin":
+            return "state";
+          case "ia_manager":
+            return "ia";
+          case "ea_field":
+            return "ea";
+          default:
+            return null;
+        }
+      };
+
+      const appRole = mapRole(role);
+      if (!appRole) {
+        setError("Authorization failed. Your account is not provisioned.");
+        await logout();
+        return;
+      }
+
+      // persist role and navigate
+      try {
+        setRole(appRole as any);
+      } catch (e) {
+        console.warn("setRole failed", e);
+      }
+
       switch (role) {
         case "national_admin":
           navigate("/dashboard/national");
@@ -43,10 +73,6 @@ export default function Login() {
           return;
         case "ea_field":
           navigate("/dashboard/ea");
-          return;
-        default:
-          setError("Authorization failed. Your account is not provisioned.");
-          await logout();
           return;
       }
     } catch (err: any) {
