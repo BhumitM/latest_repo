@@ -16,6 +16,7 @@ import IADashboard from "./pages/dashboard/IA";
 import EADashboard from "./pages/dashboard/EA";
 import ProjectExecution from "./pages/project/Execution";
 import { AuthProvider } from "@/hooks/useAuth";
+import AccessDenied from "./pages/AccessDenied";
 
 const queryClient = new QueryClient();
 
