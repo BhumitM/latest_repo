@@ -10,8 +10,13 @@ function initAdmin() {
   if (admin.apps.length) return;
   try {
     const saJson = JSON.parse(Buffer.from(env, "base64").toString("utf8"));
-    admin.initializeApp({ credential: admin.credential.cert(saJson) });
-    console.log("Firebase admin initialized");
+    // Ensure projectId is provided to the admin SDK
+    const projectId = saJson.project_id || saJson.projectId;
+    admin.initializeApp({
+      credential: admin.credential.cert(saJson),
+      projectId,
+    });
+    console.log("Firebase admin initialized for project:", projectId);
   } catch (err) {
     console.error("Failed to initialize Firebase admin", err);
   }
@@ -32,12 +37,27 @@ export const handleRole: RequestHandler = async (req, res) => {
 
     const decoded = await admin.auth().verifyIdToken(token);
     const uid = decoded.uid;
-    const snap = await admin.firestore().doc(`user_roles/${uid}`).get();
-    if (!snap.exists) return res.status(404).json({ error: "role_not_found" });
-    const role = (snap.data() as any).role;
-    return res.status(200).json({ role });
+    console.log(`/api/role: verified token for uid=${uid}`);
+
+    try {
+      const docRef = admin.firestore().doc(`user_roles/${uid}`);
+      const snap = await docRef.get();
+      if (!snap.exists) return res.status(404).json({ error: "role_not_found" });
+      const role = (snap.data() as any).role;
+      return res.status(200).json({ role });
+    } catch (dbErr: any) {
+      console.error(`/api/role firestore error for uid=${uid}`, dbErr);
+      // common errors: NOT_FOUND when Firestore not enabled or permission issues
+      if (dbErr && dbErr.code) {
+        return res.status(502).json({ error: `firestore_error_${dbErr.code}` });
+      }
+      return res.status(500).json({ error: dbErr.message || "firestore_error" });
+    }
   } catch (err: any) {
-    console.error("/api/role error", err);
-    return res.status(500).json({ error: err.message || "internal" });
+    console.error("/api/role auth error", err);
+    if (err && err.code === "auth/id-token-expired") {
+      return res.status(401).json({ error: "id_token_expired" });
+    }
+    return res.status(401).json({ error: err.message || "invalid_token" });
   }
 };
