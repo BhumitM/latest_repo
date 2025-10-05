@@ -15,51 +15,46 @@ export default function Login() {
 
   const routeByRole = async () => {
     const u = auth?.currentUser;
-    if (!u || !db) return;
-
-    // First attempt: normal online read
-    let snap: any = null;
+    if (!u) return;
     try {
-      snap = await getDoc(doc(db, "user_roles", u.uid));
-    } catch (e: any) {
-      console.warn("getDoc failed, attempting cache fallback", e);
-      // If client is offline, try cache read to allow role-based redirect when offline
-      try {
-        snap = await getDocFromCache(doc(db, "user_roles", u.uid));
-      } catch (e2: any) {
-        console.error("getDocFromCache failed", e2);
-        setError(
-          "Authorization failed. Could not verify role (offline or network error). Please open the app in a full browser tab or check your network.",
-        );
-        await logout();
-        return;
+      const idToken = await u.getIdToken(true);
+      const res = await fetch("/api/role", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Failed to retrieve role from server");
       }
-    }
-
-    if (!snap || !snap.exists()) {
-      setError("Authorization failed. Your account is not provisioned.");
+      const data = await res.json();
+      const role = data.role as string | undefined;
+      switch (role) {
+        case "national_admin":
+          navigate("/dashboard/national");
+          return;
+        case "state_admin":
+          navigate("/dashboard/state");
+          return;
+        case "ia_manager":
+          navigate("/dashboard/ia");
+          return;
+        case "ea_field":
+          navigate("/dashboard/ea");
+          return;
+        default:
+          setError("Authorization failed. Your account is not provisioned.");
+          await logout();
+          return;
+      }
+    } catch (err: any) {
+      console.error("routeByRole server error", err);
+      setError(
+        "Authorization failed. Could not verify role. Please ensure you're online and try again.",
+      );
       await logout();
-      return;
-    }
-
-    const role = (snap.data() as any).role as string | undefined;
-    switch (role) {
-      case "national_admin":
-        navigate("/dashboard/national");
-        return;
-      case "state_admin":
-        navigate("/dashboard/state");
-        return;
-      case "ia_manager":
-        navigate("/dashboard/ia");
-        return;
-      case "ea_field":
-        navigate("/dashboard/ea");
-        return;
-      default:
-        setError("Authorization failed. Your account is not provisioned.");
-        await logout();
-        return;
     }
   };
 
