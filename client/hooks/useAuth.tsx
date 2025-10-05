@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { auth, googleProvider, isFirebaseEnabled } from "@/lib/firebase";
-import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from "firebase/auth";
+import { onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, type User as FirebaseUser, type IdTokenResult } from "firebase/auth";
 
 export type UserRole = "mosje" | "state" | "district" | "ia" | "ea" | null;
 
@@ -10,6 +10,8 @@ type AuthContextType = {
   logout: () => void;
   user: FirebaseUser | null;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  getIdTokenResult: () => Promise<IdTokenResult | null>;
   isFirebaseEnabled: boolean;
 };
 
@@ -50,8 +52,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithPopup(auth, googleProvider);
   };
 
+  const signInWithEmail = async (email: string, password: string) => {
+    if (!isFirebaseEnabled || !auth) {
+      throw new Error("Email/password auth unavailable: Firebase not configured.");
+    }
+    await signInWithEmailAndPassword(auth, email, password);
+  };
+
+  const getIdTokenResult = async () => {
+    if (!auth || !auth.currentUser) return null;
+    return await auth.currentUser.getIdTokenResult(true);
+  };
+
   const value = useMemo(
-    () => ({ role, setRole, logout, user, signInWithGoogle, isFirebaseEnabled }),
+    () => ({ role, setRole, logout, user, signInWithGoogle, signInWithEmail, getIdTokenResult, isFirebaseEnabled }),
     [role, user]
   );
 
