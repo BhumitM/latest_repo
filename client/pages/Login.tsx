@@ -49,6 +49,7 @@ export default function Login() {
                         setError("");
                         try {
                           await signInWithGoogle();
+                          navigate('/dashboard/national');
                         } catch (e) {
                           const msg = (e as Error).message || "Failed to sign in with Google";
                           setError(msg);
