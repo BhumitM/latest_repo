@@ -197,9 +197,8 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="sr-only">
-          {/* trigger redirect when user arrives */}
-          {user && routeByRole()}
+        <div className="sr-only" aria-hidden>
+          {/* redirect handled in useEffect */}
         </div>
 
         <div className="container mt-4">
