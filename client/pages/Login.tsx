@@ -2,17 +2,26 @@ import { FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/hooks/useAuth";
+import { db, auth } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signInWithGoogle, signInWithEmail, getIdTokenResult, user, isFirebaseEnabled, logout } = useAuth();
+  const { signInWithGoogle, signInWithEmail, user, isFirebaseEnabled, logout } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const routeByClaims = async () => {
-    const res = await getIdTokenResult();
-    const role = res?.claims?.role as string | undefined;
+  const routeByRole = async () => {
+    const u = auth?.currentUser;
+    if (!u || !db) return;
+    const snap = await getDoc(doc(db, "user_roles", u.uid));
+    if (!snap.exists()) {
+      await logout();
+      navigate("/access-denied");
+      return;
+    }
+    const role = (snap.data() as any).role as string | undefined;
     switch (role) {
       case "national_admin":
         navigate("/dashboard/national");
@@ -38,7 +47,7 @@ export default function Login() {
     setError("");
     try {
       await signInWithEmail(email, password);
-      await routeByClaims();
+      await routeByRole();
     } catch (e) {
       const msg = (e as Error).message || "Failed to sign in";
       setError(msg);
@@ -47,7 +56,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user) {
-      routeByClaims();
+      routeByRole();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -69,7 +78,15 @@ export default function Login() {
                     setError("");
                     try {
                       await signInWithGoogle();
-                      await routeByClaims();
+                      const ADMIN = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.toLowerCase();
+                      const u = auth?.currentUser;
+                      const isGoogle = !!u?.providerData?.some((p) => p?.providerId === 'google.com');
+                      if (isGoogle && ADMIN && u?.email?.toLowerCase() !== ADMIN) {
+                        setError("Access Denied: This Google account is not authorized for National oversight.");
+                        await logout();
+                        return;
+                      }
+                      await routeByRole();
                     } catch (e) {
                       const msg = (e as Error).message || "Failed to sign in with Google";
                       setError(msg);
@@ -142,7 +159,7 @@ export default function Login() {
 
         <div className="sr-only">
           {/* trigger redirect when user arrives */}
-          {user && routeByClaims()}
+          {user && routeByRole()}
         </div>
 
         <div className="container mt-4">
