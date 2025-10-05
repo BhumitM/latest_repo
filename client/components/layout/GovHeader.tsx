@@ -83,7 +83,11 @@ export default function GovHeader() {
           {/* Global back control */}
           <NavControl />
           <NavLink to="/">Home</NavLink>
-          <NavLink to="/login">Login</NavLink>
+          {/* show Login only when not signed in */}
+          {(() => {
+            const { user } = useAuth();
+            return !user ? <NavLink to="/login">Login</NavLink> : null;
+          })()}
           <a
             href="/dashboard/state"
             className="ml-2 hidden sm:inline-flex items-center rounded-md bg-[hsl(var(--accent))] px-3 py-2 text-sm font-bold text-black shadow hover:brightness-95"
