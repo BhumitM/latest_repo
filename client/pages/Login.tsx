@@ -44,6 +44,13 @@ export default function Login() {
     }
   };
 
+  useEffect(() => {
+    if (user) {
+      routeByClaims();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   return (
     <AppLayout>
       <section className="bg-gradient-to-b from-white to-slate-50">
