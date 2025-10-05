@@ -132,6 +132,11 @@ export default function Login() {
           </div>
         </div>
 
+        <div className="sr-only">
+          {/* trigger redirect when user arrives */}
+          {user && routeByClaims()}
+        </div>
+
         <div className="container mt-4">
           <h1 className="text-xl md:text-2xl font-extrabold text-[hsl(var(--primary))] leading-tight">
             PM-AJAY Central Monitoring System - Secure Access
