@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signInWithGoogle, signInWithEmail, getIdTokenResult, user, isFirebaseEnabled } = useAuth();
+  const { signInWithGoogle, signInWithEmail, getIdTokenResult, user, isFirebaseEnabled, logout } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -27,6 +27,7 @@ export default function Login() {
         navigate("/dashboard/ea");
         return;
       default:
+        await logout();
         navigate("/access-denied");
         return;
     }
