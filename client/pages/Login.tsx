@@ -56,9 +56,15 @@ export default function Login() {
   };
 
   useEffect(() => {
-    if (user) {
-      routeByRole();
-    }
+    if (!user) return;
+    (async () => {
+      try {
+        await routeByRole();
+      } catch (e) {
+        console.error("routeByRole error", e);
+        setError("Authorization failed. Could not verify role.");
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
