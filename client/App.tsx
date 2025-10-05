@@ -36,6 +36,7 @@ const App = () => (
             <Route path="/dashboard/ia" element={<IADashboard />} />
             <Route path="/dashboard/ea" element={<EADashboard />} />
             <Route path="/project/:id" element={<ProjectExecution />} />
+            <Route path="/access-denied" element={<AccessDenied />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
